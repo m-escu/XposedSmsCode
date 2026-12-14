@@ -73,11 +73,8 @@ object XposedRuntimeInstaller {
                 .getMethod("currentApplication")
                 .invoke(null) as? android.content.Context
         }.getOrNull()
-        val otelEnabled = if (hookApp != null) {
-            BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD || HookPrefsReader.isAnalyticsEnabled(hookApp)
-        } else {
-            true
-        }
+        // Fork: telemetry is hard-disabled in hooked processes too (no `else true` fallback).
+        val otelEnabled = false
         // The hook process has no local preference file of its own. Installing the snapshot here
         // (rather than only on the first SMS) gives every preference read a persistent fallback
         // as soon as one provider hit has been recorded.

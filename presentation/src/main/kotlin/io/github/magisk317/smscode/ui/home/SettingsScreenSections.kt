@@ -445,7 +445,8 @@ internal fun SettingsOthersSection(state: SettingsBodyState) {
                         }
                         MagiskOtel.configure(
                             MagiskOtel.Config(
-                                enabled = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD || enabled,
+                                // Fork: the settings toggle never re-enables telemetry.
+                                enabled = false,
                                 serviceName = "xposedsmscode",
                                 serviceVersion = BuildConfig.VERSION_NAME,
                                 serviceCommit = BuildConfig.COMMIT_HASH,

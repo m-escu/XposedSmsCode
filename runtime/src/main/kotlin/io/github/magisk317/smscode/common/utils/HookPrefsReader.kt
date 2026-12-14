@@ -213,7 +213,7 @@ object HookPrefsReader : HookPrefsAccess {
 
     @JvmStatic
     fun isAnalyticsEnabled(context: Context): Boolean {
-        return getBooleanViaProvider(PrefConst.KEY_ENABLE_ANALYTICS, true)
+        return getBooleanViaProvider(PrefConst.KEY_ENABLE_ANALYTICS, false)
     }
 
     override fun autoInputCodeEnabled(context: Context): Boolean {

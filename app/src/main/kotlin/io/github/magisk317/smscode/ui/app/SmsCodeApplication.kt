@@ -75,16 +75,18 @@ class SmsCodeApplication : Application() {
                 installationId,
             )
         }
+        // Fork: telemetry is hard-disabled. Scrub any stored opt-in and ignore build type/prefs.
+        runBlocking {
+            AppPreferencesDataStore.setBoolean(
+                this@SmsCodeApplication,
+                PrefConst.KEY_ENABLE_ANALYTICS,
+                false,
+            )
+        }
         MagiskOtel.configureForInstallation(
             this,
             MagiskOtel.Config(
-                enabled = BuildConfig.DEBUG || BuildConfig.IS_CI_BUILD || runBlocking {
-                    AppPreferencesDataStore.getBoolean(
-                        this@SmsCodeApplication,
-                        PrefConst.KEY_ENABLE_ANALYTICS,
-                        true,
-                    )
-                },
+                enabled = false,
                 serviceName = "xposedsmscode",
                 serviceVersion = BuildConfig.VERSION_NAME,
                 serviceCommit = BuildConfig.COMMIT_HASH,

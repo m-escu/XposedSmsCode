@@ -177,7 +177,7 @@ internal fun rememberSettingsBodyState(
     val launcherIconVisible = remember { mutableStateOf(true) }
     val runtimeLogRetentionDaysState = remember {mutableIntStateOf(PrefConst.RUNTIME_LOG_RETENTION_DAYS_DEFAULT)}
     var runtimeLogRetentionDays by runtimeLogRetentionDaysState
-    val analyticsEnabled = rememberPrefBoolean(PrefConst.KEY_ENABLE_ANALYTICS, true)
+    val analyticsEnabled = rememberPrefBoolean(PrefConst.KEY_ENABLE_ANALYTICS, false)
     val showRuntimeLogRetentionDialog = remember {mutableStateOf(false)}
     val showClearLogConfirmDialog = remember {mutableStateOf(false)}
     val autoInputEnabled = rememberPrefBoolean(PrefConst.KEY_ENABLE_AUTO_INPUT_CODE, true)
