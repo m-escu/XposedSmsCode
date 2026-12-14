@@ -1,0 +1,85 @@
+# Personal fork build: signed APKs from the github flavor, built on a GitHub runner.
+#
+# Self-contained on purpose: no CI toolkit checkout, no GitLab credentials. The
+# submodules are public, and the Android SDK packages this branch needs are in
+# the stable sdkmanager channel (verified 2026-12-14).
+name: Fork Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Gradle assemble task
+        type: choice
+        default: assembleGithubRelease
+        options:
+          - assembleGithubRelease
+          - assembleGithubDebug
+      versionCode:
+        description: versionCode (must exceed the installed build, currently 957)
+        type: string
+        default: '958'
+      versionName:
+        description: versionName
+        type: string
+        default: '3.4.6-fork'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ inputs.variant }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '27'
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-38.0-beta1" "build-tools;38.0.0-rc1"
+
+      - name: Decode keystore
+        shell: bash
+        run: echo "${{ secrets.RELEASE_KEYSTORE }}" | base64 --decode > release.jks
+
+      - name: Build
+        shell: bash
+        env:
+          KEYSTORE_FILE: release.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew --warning-mode all ":app:${{ inputs.variant }}" \
+            -PbuildSplits \
+            -PversionCode="${{ inputs.versionCode }}" \
+            -PversionName="${{ inputs.versionName }}"
+
+      - name: Upload APKs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: XposedSmsCode-fork-${{ inputs.variant }}-${{ inputs.versionCode }}
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
